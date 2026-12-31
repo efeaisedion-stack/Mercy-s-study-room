@@ -615,3 +615,40 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+<div style="text-align:center; padding: 16px;">
+  <button id="getSubBtn" style="padding:10px 16px; border-radius:8px; background:#6c5ce7; color:white; border:none;">
+    Enable Daily Push
+  </button>
+  <textarea id="subOutput" readonly placeholder="Your PUSH_SUBSCRIPTION will appear here..." style="width:90%; height:90px; margin-top:10px; display:none;"></textarea>
+</div>
+
+<script>
+  const VAPID_PUBLIC_KEY = "publicKey": "BLqtI8p9B8dPk9QMCHdMTI8Dxdo94NU8BMtVwp4zxsTORQ
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
+  }
+
+  document.getElementById('getSubBtn').addEventListener('click', async () => {
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') return alert('Please allow notifications first.');
+
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+
+      const out = document.getElementById('subOutput');
+      out.style.display = 'block';
+      out.value = JSON.stringify(sub);
+      alert('Subscription generated! Copy the text in the box below.');
+    } catch (err) {
+      alert('Error: ' + err.message);
+    }
+  });
+</script>
