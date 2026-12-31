@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="My baby">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f0c1d">
+<title>Your study room</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0c1d;--card:#1c1733;--ink:#f1efff;--line:#362e5c;--hi:#5a4b10;--go:#a996ff;--on:#0f0c1d;--mut:#b6afd9;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:20px}h1{font-size:2.2rem;line-height:1.1;margin:.3em 0}h2{margin:0 0 .5em}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:100%}
+input[type=text],input[type=password],textarea{width:100%;margin-bottom:6px}
+button{cursor:pointer}.go{background:var(--go);color:var(--on);border-color:var(--go);font-weight:700}
+.ghost{background:transparent;color:var(--ink)}
+.pill{padding:5px 10px;font-size:.86rem;border-radius:999px}
+.pill.active{background:var(--go);color:var(--on);border-color:var(--go);font-weight:700}
+.note{background:var(--hi);padding:10px 14px;border-radius:4px}
+.mut{color:var(--mut);font-size:.9rem;margin:.25rem 0 .6rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{justify-content:space-between}
+.tag{display:inline-block;font-size:.76rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--go)}
+.ai-box{background:#141026;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.ai-reply{white-space:pre-line;margin:0 0 10px}
+.overdue{color:#ffb4a2}
+ul{list-style:none;padding:0;margin:10px 0 0}li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}li span{flex:1}
+#clock{font-size:3.5rem;font-weight:700;margin:.1em 0}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="open">
+  <h2>Hey my love,</h2>
+  <h1>Happy birthday, my baby</h1>
+  <p class="note">as the thing don favour us today, today is your birthday.</p>
+  <p>I made this for you because medical school asks so much of you, and some days it all piles up. I can’t be there to help you carry it, so I wanted you to have something that can.</p>
+  <p>Here’s what’s inside:</p>
+  <p><b>Mercy AI Assistant:</b> brain-dump everything in your head and let it organize or split topics into gentle 15-minute steps.</p>
+  <p><b>Your tasks:</b> write them down so your head doesn’t have to hold them, with a one-tap daily reset for overdue items and phone calendar reminders.</p>
+  <p><b>I’m overwhelmed:</b> tap it and you’ll see just one thing to do.</p>
+  <p><b>Focus:</b> 10, 15, or 25 minutes of study, then a 5-minute break with a soft chime and alert.</p>
+  <p><b>Flashcards:</b> add what you’re learning, and they come back when it’s time to review.</p>
+  <p><b>Notes from me:</b> for when you need to hear my voice in your head.</p>
+  <p>You don’t have to use it all. Use what helps.</p>
+  <button class="go" id="enter">Show me, my baby</button>
+</section>
+
+<div id="app" hidden>
+  <h1>One thing at a time, doctor.</h1>
+  <p class="note" id="msg"></p>
+  <div class="row" style="margin-bottom:8px">
+    <button id="again">Read my welcome again</button>
+    <button id="more">Another note</button>
+    <button class="go" id="panic">I’m overwhelmed</button>
+  </div>
+  <p class="mut" id="wins-line"></p>
+  <section id="one" hidden aria-live="polite"></section>
+
+  <section id="ai-coach">
+    <div class="row between">
+      <h2 style="margin:0">Mercy AI Assistant</h2>
+      <span class="tag" id="ai-mode">Offline coach</span>
+    </div>
+    <p class="mut">How’s your energy right now?</p>
+    <div class="row" style="margin-bottom:10px" id="mood-bar">
+      <button class="pill ghost" data-mood="low">Running on fumes</button>
+      <button class="pill ghost" data-mood="steady">Steady</button>
+      <button class="pill ghost" data-mood="high">Dialed in</button>
+    </div>
+    <textarea id="ai-in" rows="3" placeholder="Brain-dump: Anatomy quiz tomorrow, review cardio meds, Anki neuro, call mom — or type a topic to split"></textarea>
+    <div class="row">
+      <button class="go" id="ai-dump">Organize into tasks</button>
+      <button id="ai-split">Split into 15-min steps</button>
+      <button class="ghost" id="ai-next">What next?</button>
+      <button class="ghost" id="ai-pep">Birthday pep</button>
+    </div>
+    <div class="ai-box" id="ai-out" hidden aria-live="polite">
+      <p class="ai-reply" id="ai-reply"></p>
+      <div id="ai-drafts"></div>
+      <div class="row" id="ai-actions" hidden>
+        <button class="go" id="ai-add-all">Add all to tasks</button>
+        <button class="ghost" id="ai-clear">Clear</button>
+      </div>
+    </div>
+    <details style="margin-top:10px"><summary class="mut">Optional: connect an AI API key (off by default)</summary>
+      <input type="text" id="ai-endpoint" placeholder="OpenAI-compatible chat URL (optional)">
+      <input type="password" id="ai-key" placeholder="API key (saved only on this device)">
+      <div class="row">
+        <button id="ai-save-cfg">Save key</button>
+        <button class="ghost" id="ai-clear-cfg">Use offline coach</button>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <div class="row between">
+      <h2 style="margin:0">Your tasks</h2>
+      <div class="row" style="gap:6px">
+        <button class="pill ghost" id="daily-ics" title="Add a daily 7:00 PM study reminder to your phone calendar">Daily nudge</button>
+        <button class="pill ghost" id="carry-over" hidden>Move overdue to today</button>
+      </div>
+    </div>
+    <input type="text" id="task" placeholder="What needs doing?" aria-label="Task" style="margin-top:8px">
+    <div class="row">
+      <label>Due <input type="date" id="due"></label>
+      <button class="go" id="addT">Add task</button>
+    </div>
+    <ul id="tasks"></ul>
+  </section>
+
+  <section>
+    <div class="row between">
+      <h2 style="margin:0">Focus</h2>
+      <button class="pill ghost" id="notif-btn">Enable timer alerts</button>
+    </div>
+    <div id="clock">25:00</div>
+    <div class="row" style="margin-bottom:10px" id="presets">
+      <button class="pill ghost" data-sec="600">10m just start</button>
+      <button class="pill ghost" data-sec="900">15m</button>
+      <button class="pill active" data-sec="1500">25m</button>
+      <button class="pill ghost" data-sec="300">5m break</button>
+    </div>
+    <div class="row">
+      <button class="go" id="start">Start</button>
+      <button id="reset">Reset</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Flashcards</h2>
+    <p id="count"></p>
+    <div id="study"></div>
+    <details><summary>Add a card</summary>
+      <input type="text" id="q" placeholder="Question" aria-label="Question">
+      <textarea id="a" placeholder="Answer" aria-label="Answer"></textarea>
+      <button class="go" id="addC">Add card</button>
+    </details>
+  </section>
+
+  <section>
+    <div class="row between">
+      <span class="mut" style="margin:0">Keep your progress safe</span>
+      <div class="row">
+        <button class="pill ghost" id="export-btn">Save backup</button>
+        <button class="pill ghost" id="import-btn">Restore</button>
+        <input type="file" id="import-file" accept=".json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <p>Next on our list: the next time I see your face. Date coming soon.</p>
+</div>
+</main>
+<script>
+const $ = i => document.getElementById(i);
+const notes = [
+  "Dont worry my love, everything will be fine.",
+  "I have prayed for you, they no born the devil well",
+  "Put on your camera let me see your face",
+  "I love you, wouldn't you say i love you back?",
+  "Happy birthday, Mercy. You’re doing better than your brain tells you.",
+  "One page, one card, one breath. Proud of you always."
+];
+const today = () => new Date().toLocaleDateString('en-CA');
+const offsetDate = days => { const x = new Date(); x.setDate(x.getDate() + days); return x.toLocaleDateString('en-CA'); };
+let d = { tasks: [], cards: [], seen: false, mood: 'steady', winsDate: today(), wins: 0, ai: { endpoint: '', key: '' } };
+try {
+  const saved = JSON.parse(localStorage.getItem('room'));
+  if (saved) d = { ...d, ...saved, ai: { endpoint: '', key: '', ...(saved.ai || {}) } };
+} catch (e) {}
+if (d.winsDate !== today()) { d.winsDate = today(); d.wins = 0; }
+const save = () => { try { localStorage.setItem('room', JSON.stringify(d)); } catch (e) {} };
+
+let n = 0;
+const note = () => { $('msg').textContent = notes[n++ % notes.length]; };
+const updateWins = () => {
+  $('wins-line').textContent = d.wins ? `${d.wins} tiny win${d.wins === 1 ? '' : 's'} today. Keep it gentle.` : 'Zero pressure today. Even one tiny win counts.';
+};
+const enter = () => { $('open').hidden = true; $('app').hidden = false; d.seen = true; save(); };
+$('enter').onclick = enter;
+$('more').onclick = note;
+note();
+if (d.seen) enter();
+
+function el(tag, text, click) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (click) e.onclick = click;
+  return e;
+}
+
+const sorted = () => [...d.tasks].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+const addWin = () => {
+  if (d.winsDate !== today()) { d.winsDate = today(); d.wins = 0; }
+  d.wins++;
+  save();
+  updateWins();
+};
+const done = t => {
+  const idx = d.tasks.indexOf(t);
+  if (idx > -1) d.tasks.splice(idx, 1);
+  addWin();
+  save();
+  tasks();
+  $('one').hidden = true;
+  $('msg').textContent = 'Done. I’m clapping from here.';
+};
+
+function tasks() {
+  const list = sorted();
+  const hasOverdue = list.some(t => t.due && t.due < today());
+  $('carry-over').hidden = !hasOverdue;
+  $('tasks').replaceChildren(...list.map(t => {
+    const li = el('li', '');
+    const isOver = t.due && t.due < today();
+    const label = t.text + (t.tag ? ` [${t.tag}]` : '') + (t.due ? ` (due ${t.due})` : '');
+    const span = el('span', label);
+    if (isOver) span.className = 'overdue';
+    li.append(span, el('button', 'Remind', () => downloadTaskIcs(t)), el('button', 'Done', () => done(t)));
+    return li;
+  }));
+}
+
+$('carry-over').onclick = () => {
+  let moved = 0;
+  d.tasks.forEach(t => { if (t.due && t.due < today()) { t.due = today(); moved++; } });
+  save();
+  tasks();
+  $('msg').textContent = `Fresh start: moved ${moved} overdue task${moved === 1 ? '' : 's'} to today.`;
+};
+
+$('addT').onclick = () => {
+  const text = $('task').value.trim();
+  if (!text) return;
+  d.tasks.push({ text, due: $('due').value });
+  $('task').value = '';
+  save();
+  tasks();
+};
+
+$('panic').onclick = () => {
+  const t = sorted()[0], o = $('one');
+  o.hidden = false;
+  o.replaceChildren(
+    el('h2', 'Breathe out slowly. Just this:'),
+    el('p', t ? t.text : 'Your list is empty. Add one small thing, or take a break.')
+  );
+  if (t) o.append(el('button', 'I did it', () => done(t)));
+};
+
+function syncMood() {
+  document.querySelectorAll('#mood-bar button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mood === d.mood);
+    b.classList.toggle('ghost', b.dataset.mood !== d.mood);
+  });
+}
+document.querySelectorAll('#mood-bar button').forEach(b => {
+  b.onclick = () => { d.mood = b.dataset.mood; save(); syncMood(); };
+});
+syncMood();
+
+const SUBJECTS = [
+  ['Anatomy', /(anat|muscle|nerve|artery|vein|plexus|bone|joint|organ)/i],
+  ['Physio', /(physio|action potential|renal|cardiac|pulm|hormone|acid.?base)/i],
+  ['Path', /(path|lesion|necrosis|tumor|cancer|biopsy|histolog)/i],
+  ['Pharm', /(pharm|drug|meds?|dose|inhibitor|receptor|antibiotic|beta.?blocker)/i],
+  ['Micro', /(micro|bacteri|virus|fung|parasit|gram|stain)/i],
+  ['Biochem', /(biochem|enzyme|cycle|metab|amino|lipid|glycolysis)/i],
+  ['Clinical', /(osce|ward|rounding|history|exam|patient|clerkship|call)/i]
+];
+const detectTag = s => (SUBJECTS.find(([, re]) => re.test(s)) || ['Study'])[0];
+const detectDue = s => {
+  if (/(today|tonight|now|due today)/i.test(s)) return today();
+  if (/(tomorrow|tmrw|quiz tomorrow|exam tomorrow)/i.test(s)) return offsetDate(1);
+  if (/(this week|friday)/i.test(s)) return offsetDate(3);
+  return $('due').value || '';
+};
+
+let pendingDrafts = [];
+function showAi(reply, drafts = []) {
+  pendingDrafts = drafts;
+  $('ai-out').hidden = false;
+  $('ai-reply').textContent = reply;
+  const wrap = $('ai-drafts');
+  wrap.replaceChildren();
+  drafts.forEach(item => {
+    const row = el('div', '');
+    row.className = 'row';
+    row.style.margin = '4px 0';
+    const txt = el('span', `${item.text}${item.due ? ` · ${item.due}` : ''}`);
+    txt.style.flex = '1';
+    const tag = el('span', item.tag);
+    tag.className = 'tag';
+    const add = el('button', 'Add', () => {
+      d.tasks.push({ ...item });
+      save();
+      tasks();
+      add.textContent = 'Added';
+      add.disabled = true;
+    });
+    row.append(txt, tag, add);
+    wrap.append(row);
+  });
+  $('ai-actions').hidden = !drafts.length;
+}
+
+function parseDump(raw) {
+  return raw
+    .split(/\n+|;|•| and (?=\s*(?:review|study|read|finish|do|check|call|buy|prep|anki|revise))/i)
+    .flatMap(part => (part.includes(',') && part.split(',').length <= 5 ? part.split(',') : [part]))
+    .map(s => s.replace(/^[-*\d.)\s]+/, '').trim())
+    .filter(Boolean)
+    .map(text => ({ text, tag: detectTag(text), due: detectDue(text) }));
+}
+
+function syncAiMode() {
+  const hasKey = Boolean(d.ai.endpoint && d.ai.key);
+  $('ai-mode').textContent = hasKey ? 'AI + offline coach' : 'Offline coach';
+  $('ai-endpoint').value = d.ai.endpoint || '';
+  $('ai-key').value = d.ai.key || '';
+}
+
+async function maybeRemoteNote(promptText, fallback) {
+  if (!d.ai.endpoint || !d.ai.key) return fallback;
+  try {
+    const r = await fetch(d.ai.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + d.ai.key },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: 'You are a warm, concise study coach for Mercy, a medical student. Keep replies under 3 short sentences.' },
+          { role: 'user', content: promptText }
+        ]
+      })
+    });
+    if (!r.ok) return fallback;
+    const j = await r.json();
+    return j.choices?.[0]?.message?.content?.trim() || fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+$('ai-dump').onclick = async () => {
+  const raw = $('ai-in').value.trim();
+  if (!raw) { showAi('Drop a few things you need to do first—even messy fragments count.'); return; }
+  const drafts = parseDump(raw);
+  const msg = await maybeRemoteNote(`Organize these tasks for Mercy: ${raw}`, `I pulled out ${drafts.length} task${drafts.length === 1 ? '' : 's'}. Start with the one closest to a deadline, then add the rest:`);
+  showAi(msg, drafts);
+};
+
+$('ai-split').onclick = async () => {
+  const raw = ($('ai-in').value.trim() || sorted()[0]?.text || '').trim();
+  if (!raw) { showAi('Type a topic above (like "renal physiology") and I’ll split it into 15-minute steps.'); return; }
+  const drafts = [
+    { text: `10-min outline: ${raw}`, tag: detectTag(raw), due: today() },
+    { text: `15-min active recall: ${raw}`, tag: detectTag(raw), due: today() },
+    { text: `5-min voice/written recap: ${raw}`, tag: detectTag(raw), due: offsetDate(1) }
+  ];
+  const msg = await maybeRemoteNote(`Break this med-school topic into three 15-minute steps: ${raw}`, `Big topics drain focus fast. Here is a gentle 3-step split for "${raw}":`);
+  showAi(msg, drafts);
+};
+
+$('ai-next').onclick = () => {
+  const s = sorted();
+  if (!s.length) return showAi('Your list is clear right now. Either add one tiny task or take a real rest—no guilt.');
+  if (d.mood === 'low') {
+    const easy = [...s].sort((a, b) => a.text.length - b.text.length)[0];
+    return showAi(`You’re running on fumes, so keep it super light: just do "${easy.text}" for 10 minutes (tap "10m just start" below), then rest.`);
+  }
+  if (d.mood === 'high') {
+    const top = s[0];
+    return showAi(`You’re dialed in! Tackle your top priority: "${top.text}"${top.due ? ` (due ${top.due})` : ''} with a full 25m focus block.`);
+  }
+  const top = s[0];
+  showAi(`Steady pace: next up is "${top.text}"${top.due ? ` (due ${top.due})` : ''}. Try a 15m or 25m timer.`);
+};
+
+$('ai-pep').onclick = () => {
+  const count = d.tasks.length;
+  showAi(`Happy birthday, Mercy. You don’t have to conquer the whole curriculum tonight—${count ? `just handle one of your ${count} item${count === 1 ? '' : 's'} and breathe.` : 'celebrate first, then pick one small win tomorrow.'}`);
+};
+
+$('ai-add-all').onclick = () => {
+  if (!pendingDrafts.length) return;
+  d.tasks.push(...pendingDrafts.map(x => ({ ...x })));
+  save();
+  tasks();
+  $('ai-in').value = '';
+  showAi(`Added ${pendingDrafts.length} task${pendingDrafts.length === 1 ? '' : 's'} to Your tasks. One step at a time.`);
+};
+
+$('ai-clear').onclick = () => { pendingDrafts = []; $('ai-out').hidden = true; };
+$('ai-save-cfg').onclick = () => { d.ai.endpoint = $('ai-endpoint').value.trim(); d.ai.key = $('ai-key').value.trim(); save(); syncAiMode(); $('msg').textContent = 'AI settings saved on this device.'; };
+$('ai-clear-cfg').onclick = () => { d.ai.endpoint = ''; d.ai.key = ''; save(); syncAiMode(); $('msg').textContent = 'Switched back to offline coach.'; };
+syncAiMode();
+
+let baseSec = 1500, left = 1500, end, timer;
+const chime = () => {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = 523.25;
+    g.gain.setValueAtTime(0.001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 1.25);
+  } catch (e) {}
+};
+const show = () => { $('clock').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); };
+const stop = () => { clearInterval(timer); timer = null; $('start').textContent = 'Start'; };
+
+document.querySelectorAll('#presets button').forEach(b => {
+  b.onclick = () => {
+    stop();
+    baseSec = Number(b.dataset.sec);
+    left = baseSec;
+    show();
+    document.querySelectorAll('#presets button').forEach(x => {
+      x.classList.toggle('active', x === b);
+      x.classList.toggle('ghost', x !== b);
+    });
+  };
+});
+
+$('start').onclick = () => {
+  if (timer) return stop();
+  if (!left) left = baseSec;
+  end = Date.now() + left * 1000;
+  $('start').textContent = 'Pause';
+  timer = setInterval(() => {
+    left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    show();
+    if (!left) {
+      stop();
+      chime();
+      addWin();
+      const doneMsg = baseSec === 300 ? 'Break over. Ready for one small block?' : `${Math.round(baseSec / 60)} minutes done. Stretch and drink water, you’ve earned it.`;
+      $('msg').textContent = doneMsg;
+      notifyTimer(doneMsg);
+    }
+  }, 500);
+};
+$('reset').onclick = () => { stop(); left = baseSec; show(); };
+
+const gaps = [1, 3, 7, 14, 30];
+function cards() {
+  const due = d.cards.filter(c => c.next <= today()), c = due[0], s = $('study');
+  $('count').textContent = `${due.length} to review today, ${d.cards.length} in total.`;
+  s.replaceChildren();
+  if (!c) return;
+  s.append(el('p', c.q), el('button', 'Show answer', e => {
+    const grade = ok => {
+      c.box = ok ? Math.min((c.box || 0) + 1, 5) : 0;
+      const x = new Date();
+      x.setDate(x.getDate() + (ok ? gaps[Math.max(0, c.box - 1)] : 0));
+      c.next = x.toLocaleDateString('en-CA');
+      if (!ok) { d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); } else { addWin(); }
+      save();
+      cards();
+    };
+    e.target.remove();
+    s.append(el('p', c.a), el('button', 'I knew it', () => grade(true)), el('button', 'Show me again', () => grade(false)));
+  }));
+}
+
+$('addC').onclick = () => {
+  const q = $('q').value.trim(), a = $('a').value.trim();
+  if (!q || !a) return;
+  d.cards.push({ q, a, box: 0, next: today() });
+  $('q').value = $('a').value = '';
+  save();
+  cards();
+};
+
+$('export-btn').onclick = () => {
+  const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `mercy-study-room-backup-${today()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('import-btn').onclick = () => $('import-file').click();
+$('import-file').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      d = { ...d, ...parsed, ai: { endpoint: '', key: '', ...(parsed.ai || {}) } };
+      save(); tasks(); cards(); syncMood(); syncAiMode(); updateWins();
+      $('msg').textContent = 'Backup restored.';
+    } catch (err) { $('msg').textContent = 'Could not read that backup file.'; }
+  };
+  r.readAsText(file);
+};
+
+const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const pad2 = n => String(n).padStart(2, '0');
+const fmtLocal = dt => dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate()) + 'T' + pad2(dt.getHours()) + pad2(dt.getMinutes()) + '00';
+const fmtUtc = dt => dt.getUTCFullYear() + pad2(dt.getUTCMonth() + 1) + pad2(dt.getUTCDate()) + 'T' + pad2(dt.getUTCHours()) + pad2(dt.getUTCMinutes()) + pad2(dt.getUTCSeconds()) + 'Z';
+
+function saveIcs(filename, icsText) {
+  const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function downloadTaskIcs(t) {
+  const base = t.due ? new Date(t.due + 'T09:00:00') : new Date(Date.now() + 3600000);
+  if (!t.due) base.setMinutes(0, 0, 0);
+  const endD = new Date(base.getTime() + 30 * 60000);
+  const title = t.text + (t.tag ? ` [${t.tag}]` : '');
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mercy Study Room//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@mercy-study-room`,
+    `DTSTAMP:${fmtUtc(new Date())}`, `DTSTART:${fmtLocal(base)}`, `DTEND:${fmtLocal(endD)}`,
+    `SUMMARY:${icsEsc(title)}`, 'DESCRIPTION:Reminder from your study room. One thing at a time, doctor.',
+    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(title)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'
+  ].join('\r\n');
+  saveIcs('study-reminder.ics', ics);
+  $('msg').textContent = `Calendar reminder ready for "${t.text}" (tap to save to your phone calendar).`;
+}
+
+$('daily-ics').onclick = () => {
+  const start = new Date();
+  start.setHours(19, 0, 0, 0);
+  if (start.getTime() < Date.now()) start.setDate(start.getDate() + 1);
+  const endD = new Date(start.getTime() + 25 * 60000);
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mercy Study Room//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:daily-nudge-${Date.now()}@mercy-study-room`,
+    `DTSTAMP:${fmtUtc(new Date())}`, `DTSTART:${fmtLocal(start)}`, `DTEND:${fmtLocal(endD)}`,
+    'RRULE:FREQ=DAILY',
+    'SUMMARY:Study room check-in (10–25 min)', 'DESCRIPTION:Open your study room, pick one tiny win, and breathe.',
+    'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Time for one tiny study win.', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'
+  ].join('\r\n');
+  saveIcs('daily-study-nudge.ics', ics);
+  $('msg').textContent = 'Daily 7:00 PM reminder ready. Open the file to add it to your phone calendar.';
+};
+
+function syncNotifBtn() {
+  const btn = $('notif-btn');
+  if (!('Notification' in window)) { btn.hidden = true; return; }
+  if (Notification.permission === 'granted') { btn.textContent = 'Alerts on'; btn.classList.add('active'); btn.classList.remove('ghost'); }
+  else if (Notification.permission === 'denied') { btn.textContent = 'Alerts blocked'; }
+  else { btn.textContent = 'Enable timer alerts'; }
+}
+
+$('notif-btn').onclick = async () => {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch (e) {}
+  }
+  syncNotifBtn();
+  if (Notification.permission === 'granted') {
+    $('msg').textContent = 'Timer alerts enabled. I’ll notify you when a focus block ends.';
+  }
+};
+
+async function notifyTimer(body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg && reg.showNotification) {
+      reg.showNotification('Your study room', { body, icon: 'icon.png' });
+    } else {
+      new Notification('Your study room', { body });
+    }
+  } catch (e) {}
+}
+
+syncNotifBtn();
+tasks();
+cards();
+updateWins();
+
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  for (let i = 0; i < 120; i++) {
+    const p = document.createElement('i');
+    p.style.cssText = `position:fixed;top:-12px;left:${Math.random() * 100}%;width:8px;height:12px;z-index:9;pointer-events:none;background:hsl(${Math.random() * 360},85%,60%)`;
+    document.body.append(p);
+    p.animate([{ transform: 'none' }, { transform: `translate(${Math.random() * 120 - 60}px,110vh) rotate(${Math.random() * 900}deg)` }], { duration: 2500 + Math.random() * 2000, delay: Math.random() * 900, fill: 'forwards' }).onfinish = () => p.remove();
+  }
+}
+if (!d.seen) confetti();
+$('again').onclick = () => { $('app').hidden = true; $('open').hidden = false; scrollTo(0, 0); confetti(); };
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
