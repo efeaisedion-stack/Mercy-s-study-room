@@ -31,6 +31,7 @@ button{cursor:pointer}.go{background:var(--go);color:var(--on);border-color:var(
 .ai-box{background:#141026;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
 .ai-reply{white-space:pre-line;margin:0 0 10px}
 .overdue{color:#ffb4a2}
+.her-pic{width:130px;height:130px;object-fit:cover;border-radius:50%;border:3px solid var(--go);display:block;margin:0 auto 12px;box-shadow:0 4px 16px rgba(169,150,255,.25)}
 ul{list-style:none;padding:0;margin:10px 0 0}li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}li span{flex:1}
 #clock{font-size:3.5rem;font-weight:700;margin:.1em 0}[hidden]{display:none!important}
 </style>
@@ -38,6 +39,7 @@ ul{list-style:none;padding:0;margin:10px 0 0}li{display:flex;gap:8px;align-items
 <body>
 <main>
 <section id="open">
+  <img src="her-photo.jpg" alt="My baby" class="her-pic" onerror="this.style.display='none'">
   <h2>Hey my love,</h2>
   <h1>Happy birthday, my baby</h1>
   <p class="note">as the thing don favour us today, today is your birthday.</p>
@@ -156,10 +158,20 @@ ul{list-style:none;padding:0;margin:10px 0 0}li{display:flex;gap:8px;align-items
     </div>
   </section>
 
+  <section>
+    <h2 style="margin:0 0 6px">Daily Lock-Screen Push</h2>
+    <p class="mut">Tap below inside the Home Screen app to enable daily reminders and generate your subscription code.</p>
+    <button class="go" id="getSubBtn" type="button">Enable Daily Push</button>
+    <textarea id="subOutput" readonly placeholder="Your PUSH_SUBSCRIPTION JSON will appear here..." style="width:100%; height:100px; margin-top:10px; display:none;"></textarea>
+  </section>
+
   <p>Next on our list: the next time I see your face. Date coming soon.</p>
 </div>
 </main>
+
 <script>
+const VAPID_PUBLIC_KEY = 'PASTE_YOUR_FULL_PUBLIC_KEY_HERE';
+
 const $ = i => document.getElementById(i);
 const notes = [
   "Dont worry my love, everything will be fine.",
@@ -184,8 +196,7 @@ const note = () => { $('msg').textContent = notes[n++ % notes.length]; };
 const updateWins = () => {
   $('wins-line').textContent = d.wins ? `${d.wins} tiny win${d.wins === 1 ? '' : 's'} today. Keep it gentle.` : 'Zero pressure today. Even one tiny win counts.';
 };
-const enter = () => { $('open').hidden = true; $('app').hidden = false; d.seen = true; save(); };
-$('enter').onclick = enter;
+const enter = () => { $('open').hidden = true; $('app').hidden = false; d.seen = true; save(); };$('enter').onclick = enter;
 $('more').onclick = note;
 note();
 if (d.seen) enter();
@@ -240,8 +251,7 @@ $('carry-over').onclick = () => {
 $('addT').onclick = () => {
   const text = $('task').value.trim();
   if (!text) return;
-  d.tasks.push({ text, due: $('due').value });
-  $('task').value = '';
+  d.tasks.push({ text, due: $('due').value });$('task').value = '';
   save();
   tasks();
 };
@@ -324,8 +334,7 @@ function parseDump(raw) {
 function syncAiMode() {
   const hasKey = Boolean(d.ai.endpoint && d.ai.key);
   $('ai-mode').textContent = hasKey ? 'AI + offline coach' : 'Offline coach';
-  $('ai-endpoint').value = d.ai.endpoint || '';
-  $('ai-key').value = d.ai.key || '';
+  $('ai-endpoint').value = d.ai.endpoint \vert{}\vert{} '';$('ai-key').value = d.ai.key || '';
 }
 
 async function maybeRemoteNote(promptText, fallback) {
@@ -399,9 +408,9 @@ $('ai-add-all').onclick = () => {
   showAi(`Added ${pendingDrafts.length} task${pendingDrafts.length === 1 ? '' : 's'} to Your tasks. One step at a time.`);
 };
 
-$('ai-clear').onclick = () => { pendingDrafts = []; $('ai-out').hidden = true; };
-$('ai-save-cfg').onclick = () => { d.ai.endpoint = $('ai-endpoint').value.trim(); d.ai.key = $('ai-key').value.trim(); save(); syncAiMode(); $('msg').textContent = 'AI settings saved on this device.'; };
-$('ai-clear-cfg').onclick = () => { d.ai.endpoint = ''; d.ai.key = ''; save(); syncAiMode(); $('msg').textContent = 'Switched back to offline coach.'; };
+$('ai-clear').onclick = () => { pendingDrafts = [];$('ai-out').hidden = true; };
+$('ai-save-cfg').onclick = () => { d.ai.endpoint =$('ai-endpoint').value.trim(); d.ai.key = $('ai-key').value.trim(); save(); syncAiMode();$('msg').textContent = 'AI settings saved on this device.'; };
+$('ai-clear-cfg').onclick = () => { d.ai.endpoint = ''; d.ai.key = ''; save(); syncAiMode();$('msg').textContent = 'Switched back to offline coach.'; };
 syncAiMode();
 
 let baseSec = 1500, left = 1500, end, timer;
@@ -458,8 +467,7 @@ $('reset').onclick = () => { stop(); left = baseSec; show(); };
 
 const gaps = [1, 3, 7, 14, 30];
 function cards() {
-  const due = d.cards.filter(c => c.next <= today()), c = due[0], s = $('study');
-  $('count').textContent = `${due.length} to review today, ${d.cards.length} in total.`;
+  const due = d.cards.filter(c => c.next <= today()), c = due[0], s = $('study');$('count').textContent = `${due.length} to review today, ${d.cards.length} in total.`;
   s.replaceChildren();
   if (!c) return;
   s.append(el('p', c.q), el('button', 'Show answer', e => {
@@ -478,10 +486,10 @@ function cards() {
 }
 
 $('addC').onclick = () => {
-  const q = $('q').value.trim(), a = $('a').value.trim();
+  const q = $('q').value.trim(), a =$('a').value.trim();
   if (!q || !a) return;
   d.cards.push({ q, a, box: 0, next: today() });
-  $('q').value = $('a').value = '';
+  $('q').value =$('a').value = '';
   save();
   cards();
 };
@@ -494,8 +502,7 @@ $('export-btn').onclick = () => {
   a.click();
   URL.revokeObjectURL(a.href);
 };
-$('import-btn').onclick = () => $('import-file').click();
-$('import-file').onchange = e => {
+$('import-btn').onclick = () => $('import-file').click();$('import-file').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
   const r = new FileReader();
@@ -513,142 +520,4 @@ $('import-file').onchange = e => {
 const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const pad2 = n => String(n).padStart(2, '0');
 const fmtLocal = dt => dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate()) + 'T' + pad2(dt.getHours()) + pad2(dt.getMinutes()) + '00';
-const fmtUtc = dt => dt.getUTCFullYear() + pad2(dt.getUTCMonth() + 1) + pad2(dt.getUTCDate()) + 'T' + pad2(dt.getUTCHours()) + pad2(dt.getUTCMinutes()) + pad2(dt.getUTCSeconds()) + 'Z';
-
-function saveIcs(filename, icsText) {
-  const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-function downloadTaskIcs(t) {
-  const base = t.due ? new Date(t.due + 'T09:00:00') : new Date(Date.now() + 3600000);
-  if (!t.due) base.setMinutes(0, 0, 0);
-  const endD = new Date(base.getTime() + 30 * 60000);
-  const title = t.text + (t.tag ? ` [${t.tag}]` : '');
-  const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mercy Study Room//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'BEGIN:VEVENT',
-    `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@mercy-study-room`,
-    `DTSTAMP:${fmtUtc(new Date())}`, `DTSTART:${fmtLocal(base)}`, `DTEND:${fmtLocal(endD)}`,
-    `SUMMARY:${icsEsc(title)}`, 'DESCRIPTION:Reminder from your study room. One thing at a time, doctor.',
-    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(title)}`, 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'
-  ].join('\r\n');
-  saveIcs('study-reminder.ics', ics);
-  $('msg').textContent = `Calendar reminder ready for "${t.text}" (tap to save to your phone calendar).`;
-}
-
-$('daily-ics').onclick = () => {
-  const start = new Date();
-  start.setHours(19, 0, 0, 0);
-  if (start.getTime() < Date.now()) start.setDate(start.getDate() + 1);
-  const endD = new Date(start.getTime() + 25 * 60000);
-  const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mercy Study Room//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'BEGIN:VEVENT',
-    `UID:daily-nudge-${Date.now()}@mercy-study-room`,
-    `DTSTAMP:${fmtUtc(new Date())}`, `DTSTART:${fmtLocal(start)}`, `DTEND:${fmtLocal(endD)}`,
-    'RRULE:FREQ=DAILY',
-    'SUMMARY:Study room check-in (10–25 min)', 'DESCRIPTION:Open your study room, pick one tiny win, and breathe.',
-    'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Time for one tiny study win.', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'
-  ].join('\r\n');
-  saveIcs('daily-study-nudge.ics', ics);
-  $('msg').textContent = 'Daily 7:00 PM reminder ready. Open the file to add it to your phone calendar.';
-};
-
-function syncNotifBtn() {
-  const btn = $('notif-btn');
-  if (!('Notification' in window)) { btn.hidden = true; return; }
-  if (Notification.permission === 'granted') { btn.textContent = 'Alerts on'; btn.classList.add('active'); btn.classList.remove('ghost'); }
-  else if (Notification.permission === 'denied') { btn.textContent = 'Alerts blocked'; }
-  else { btn.textContent = 'Enable timer alerts'; }
-}
-
-$('notif-btn').onclick = async () => {
-  if (!('Notification' in window)) return;
-  if (Notification.permission === 'default') {
-    try { await Notification.requestPermission(); } catch (e) {}
-  }
-  syncNotifBtn();
-  if (Notification.permission === 'granted') {
-    $('msg').textContent = 'Timer alerts enabled. I’ll notify you when a focus block ends.';
-  }
-};
-
-async function notifyTimer(body) {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  try {
-    const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg && reg.showNotification) {
-      reg.showNotification('Your study room', { body, icon: 'icon.png' });
-    } else {
-      new Notification('Your study room', { body });
-    }
-  } catch (e) {}
-}
-
-syncNotifBtn();
-tasks();
-cards();
-updateWins();
-
-function confetti() {
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  for (let i = 0; i < 120; i++) {
-    const p = document.createElement('i');
-    p.style.cssText = `position:fixed;top:-12px;left:${Math.random() * 100}%;width:8px;height:12px;z-index:9;pointer-events:none;background:hsl(${Math.random() * 360},85%,60%)`;
-    document.body.append(p);
-    p.animate([{ transform: 'none' }, { transform: `translate(${Math.random() * 120 - 60}px,110vh) rotate(${Math.random() * 900}deg)` }], { duration: 2500 + Math.random() * 2000, delay: Math.random() * 900, fill: 'forwards' }).onfinish = () => p.remove();
-  }
-}
-if (!d.seen) confetti();
-$('again').onclick = () => { $('app').hidden = true; $('open').hidden = false; scrollTo(0, 0); confetti(); };
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
-</script>
-</body>
-</html>
-<div style="text-align:center; padding: 16px;">
-  <button id="getSubBtn" style="padding:10px 16px; border-radius:8px; background:#6c5ce7; color:white; border:none;">
-    Enable Daily Push
-  </button>
-  <textarea id="subOutput" readonly placeholder="Your PUSH_SUBSCRIPTION will appear here..." style="width:90%; height:90px; margin-top:10px; display:none;"></textarea>
-</div>
-
-<script>
-  const VAPID_PUBLIC_KEY = "publicKey": "BLqtI8p9B8dPk9QMCHdMTI8Dxdo94NU8BMtVwp4zxsTORQ
-
-  function urlBase64ToUint8Array(base64String) {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
-    const rawData = window.atob(base64);
-    return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
-  }
-
-  document.getElementById('getSubBtn').addEventListener('click', async () => {
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') return alert('Please allow notifications first.');
-
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array("publicKey": "BLqtI8p9B8dPk9QMCHdMTI8Dxdo94NU8BMtVwp4zxsTORQ)
-      });
-
-      const out = document.getElementById('subOutput');
-      out.style.display = 'block';
-      out.value = JSON.stringify(sub);
-      alert('Subscription generated! Copy the text in the box below.');
-    } catch (err) {
-      alert('Error: ' + err.message);
-    }
-  });
-</script>
+const fmtUtc = dt => dt.getUTCFullYear() + pad2(
