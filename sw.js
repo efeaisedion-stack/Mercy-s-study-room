@@ -42,3 +42,16 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+self.addEventListener('push', (event) => {
+  const data = event.data ? event.data.json() : {
+    title: 'Your study room',
+    body: 'Time for one tiny study win!'
+  };
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: 'icon.png',
+      badge: 'icon.png'
+    })
+  );
+});
